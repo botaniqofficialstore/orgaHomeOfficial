@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Montserrat", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --color-canvas: #FBF5EC;
+  --color-surface: #FFFFFF;
+  --color-obsidian: #0F1114;
+  --color-charcoal: #121417;
+  --color-coral: #FF5252;
+  --color-coral-tint: #FFF2EE;
+  --color-coral-border: #FECDD3;
+  --color-emerald-trust: #1BA672;
+  --color-mist: #F3F4F6;
+  --color-muted: #6B7280;
+  --color-border-subtle: #E5E7EB;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FFFFFF;
+    color: #14171A;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.025em;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.legal-prose h2 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: #14171A;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  margin-top: 1.85rem;
+  margin-bottom: 0.65rem;
+}
+
+.legal-prose section:first-of-type h2 {
+  margin-top: 1rem;
+}
+
+.legal-prose h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  color: #14171A;
+  font-size: 0.975rem;
+  margin-top: 1.15rem;
+  margin-bottom: 0.45rem;
+}
+
+.legal-prose p {
+  color: #374151;
+  font-size: 0.875rem;
+  line-height: 1.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.legal-prose ul, .legal-prose ol {
+  color: #374151;
+  font-size: 0.875rem;
+  line-height: 1.75rem;
+  padding-left: 1.35rem;
+  margin-bottom: 0.9rem;
+}
+
+.legal-prose li {
+  margin-bottom: 0.35rem;
+}

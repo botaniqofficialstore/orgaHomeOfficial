@@ -1,0 +1,679 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import ParallaxBanner from '../components/ParallaxBanner';
+import { SCROLL_EASE, ScrollReveal } from '../components/ScrollMotion';
+import { BRAND_INFO, IMAGE_PATHS } from '../data/brand';
+import { ALLOWED_CATEGORIES } from '../data/marketplace';
+
+const INDIAN_STATES = [
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Delhi (NCT)',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jammu & Kashmir',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Puducherry',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+];
+
+interface SellerFormState {
+  name: string;
+  mobile: string;
+  state: string;
+  hasGst: string;
+  category: string;
+}
+
+const HERO_HIGHLIGHTS = [
+  'Regular GSTIN — Pan-India',
+  'Enrolment ID — 0% GST TCS',
+  '7-Day Direct NEFT / IMPS Payouts',
+];
+
+const OPERATIONS_CARDS = [
+  {
+    num: '01',
+    title: 'Automated Seller KYC',
+    desc: 'Mobile OTP check, GSTIN or Enrolment ID verification, and automated bank account + IFSC holder verification before store activation.',
+  },
+  {
+    num: '02',
+    title: '48-Hour Dispatch SLA',
+    desc: 'Sellers accept incoming orders and mark shipments ready within 48 hours. Unaccepted orders auto-cancel to protect buyer trust.',
+  },
+  {
+    num: '03',
+    title: 'Shiprocket Doorstep Pickup',
+    desc: 'Generate shipping labels directly inside the Seller App. Shiprocket picks up parcels from your registered home or studio address.',
+  },
+  {
+    num: '04',
+    title: '7-Day Escrow Settlement',
+    desc: 'Once the 7-day post-delivery return window closes cleanly, net proceeds settle via NEFT/IMPS directly to your verified bank account.',
+  },
+];
+
+const WITH_GST_SPECS = [
+  {
+    label: 'Pan-India Reach',
+    detail:
+      'Regular GSTIN unlocks shipping across all serviceable Indian states with B2B fee invoice (ITC eligible).',
+  },
+  {
+    label: 'Composition Option',
+    detail:
+      'Composition GSTIN sellers can sell within their registered home state (0.5% TCS, non-ITC).',
+  },
+  {
+    label: 'Automated Tax Ledger',
+    detail:
+      'Instant GSTIN verification plus GST TCS & Income Tax TDS statements in your Seller App.',
+  },
+];
+
+const WITHOUT_GST_SPECS = [
+  {
+    label: 'No Regular GST Needed',
+    detail:
+      'Unregistered homemakers and small artisans can onboard using a free Government GST Enrolment ID.',
+  },
+  {
+    label: 'Home-State Delivery',
+    detail:
+      'Orders are automatically enabled for buyers inside your registered home state via Shiprocket.',
+  },
+  {
+    label: 'Zero GST TCS Deduction',
+    detail: 'Intra-state sales through an Enrolment ID carry 0% GST TCS.',
+  },
+];
+
+export default function SellPage() {
+  const heroRef = useRef<HTMLElement>(null);
+  const opsImgRef = useRef<HTMLDivElement>(null);
+
+  const [form, setForm] = useState<SellerFormState>({
+    name: '',
+    mobile: '',
+    state: 'Kerala',
+    hasGst: 'no-enrolment',
+    category: ALLOWED_CATEGORIES[0].name,
+  });
+  const [errors, setErrors] = useState<Partial<Record<keyof SellerFormState, string>>>({});
+  const [submitted, setSubmitted] = useState(false);
+
+  const validate = (): boolean => {
+    const nextErrors: Partial<Record<keyof SellerFormState, string>> = {};
+    if (form.name.trim().length < 2) {
+      nextErrors.name = 'Please enter your full name or home store name.';
+    }
+    const digitsOnly = form.mobile.replace(/\D/g, '');
+    if (!/^[6-9]\d{9}$/.test(digitsOnly)) {
+      nextErrors.mobile = 'Please enter a valid 10-digit Indian mobile number.';
+    }
+    if (!form.state) {
+      nextErrors.state = 'Please select your state or union territory.';
+    }
+    if (!form.category) {
+      nextErrors.category = 'Please choose your primary product category.';
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!validate()) return;
+    setSubmitted(true);
+  };
+
+  const gstLabel =
+    form.hasGst === 'yes-regular'
+      ? 'Yes — Regular GSTIN (Pan-India)'
+      : form.hasGst === 'yes-composition'
+      ? 'Yes — Composition GSTIN'
+      : 'No — Free GST Enrolment ID';
+
+  const mailtoSubject = encodeURIComponent(`OrgaHome Seller Onboarding Interest — ${form.name}`);
+  const mailtoBody = encodeURIComponent(
+    `Hello OrgaHome Seller Team,\n\nI would like to onboard as a seller on OrgaHome.\n\nName / Store: ${form.name}\nMobile: +91 ${form.mobile.replace(/\D/g, '')}\nState: ${form.state}\nGST Status: ${gstLabel}\nPrimary Category: ${form.category}\n\nThank you.`
+  );
+
+  const scrollToForm = () => {
+    const el = document.getElementById('seller-interest-form');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  return (
+    <div>
+      {/* 1. SELL PAGE HERO — FULL-VIEWPORT & ZERO FACE OVERLAP */}
+      <section
+        ref={heroRef}
+        className="relative flex min-h-[calc(100vh-72px)] flex-col justify-between overflow-hidden bg-[#0F1114]"
+      >
+        {/* Background Photo Shifted Right on Desktop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 lg:left-[24%]"
+        >
+          <ParallaxBanner
+            targetRef={heroRef}
+            src={IMAGE_PATHS.sellerCelebration}
+            fallbackSrc={IMAGE_PATHS.heroHomemaker}
+            alt="Indian family celebrating online orders and payouts on the OrgaHome Seller App"
+            className="h-full w-full origin-top object-cover object-[55%_18%]"
+            isTopHero
+            priority
+          />
+        </div>
+
+        {/* Seamless Scrims */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[#0F1114]/70 lg:bg-transparent lg:bg-gradient-to-r lg:from-[#0F1114] lg:via-[#0F1114]/92 lg:via-[32%] lg:to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F1114]/85 via-transparent to-transparent"
+        />
+
+        {/* Hero Copy */}
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-6 py-14 lg:px-10">
+          <motion.div
+            initial={{ y: 16 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.5, ease: SCROLL_EASE }}
+            className="max-w-[440px]"
+          >
+            <div className="mb-3 flex items-center gap-2 text-xs text-white/60">
+              <Link to="/" className="transition-colors hover:text-white">
+                Home
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span className="font-medium text-white/90">Sell on OrgaHome</span>
+            </div>
+
+            <h1 className="font-heading text-4xl font-bold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl">
+              <span className="block">Sell From Home.</span>
+              <span className="block text-[#FF5252]">Earn Directly.</span>
+            </h1>
+
+            <p className="mt-4 text-sm leading-relaxed text-white/80 sm:text-[15px]">
+              Built for Indian homemakers, women entrepreneurs, and regional artisans. Onboard with
+              a Regular GSTIN for pan-India shipping or a free Government GST Enrolment ID for
+              home-state sales.
+            </p>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={scrollToForm}
+                className="rounded-full bg-[#FF5252] px-6 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#e84545]"
+              >
+                Register Your Interest
+              </button>
+              <a
+                href={BRAND_INFO.gstEnrolmentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full border border-white/25 bg-white/12 px-6 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/20"
+              >
+                Official GST Portal
+              </a>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Bottom 3-Column Highlight Bar */}
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-8 lg:px-10">
+          <div className="grid grid-cols-1 divide-y divide-white/15 overflow-hidden rounded-2xl border border-white/15 bg-[#0F1114]/65 backdrop-blur-xl sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            {HERO_HIGHLIGHTS.map((item) => (
+              <div
+                key={item}
+                className="flex items-center justify-center px-4 py-3.5 text-center text-xs font-medium tracking-wide text-white/95 sm:text-[13px]"
+              >
+                {item}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 2. "WITH GST OR WITHOUT GST" — MODERN 2026 COMPARISON CARDS */}
+      <section className="bg-[#FBF5EC] py-14 md:py-20">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10">
+          <ScrollReveal className="max-w-2xl">
+            <h2 className="font-heading text-2xl font-bold leading-tight tracking-[-0.025em] text-[#14171A] sm:text-[28px] lg:text-[32px]">
+              With GST or Without GST
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">
+              Compliant Indian e-commerce onboarding for GST-registered businesses and unregistered
+              home makers alike.
+            </p>
+          </ScrollReveal>
+
+          <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+            {/* Left Card: With GSTIN — Crisp Architectural White */}
+            <ScrollReveal className="flex">
+              <div className="flex w-full flex-col justify-between rounded-3xl border border-black/[0.08] bg-white p-7 shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-8">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-[#14171A] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                      WITH GSTIN
+                    </span>
+                    <span className="rounded-full bg-[#F3F4F6] px-3 py-1 text-xs font-semibold text-[#14171A]">
+                      0.5% Sec 52 TCS
+                    </span>
+                  </div>
+
+                  <h3 className="mt-5 font-heading text-xl font-bold text-[#14171A]">
+                    Regular &amp; Composition GSTIN
+                  </h3>
+
+                  <div className="mt-5 divide-y divide-black/[0.06]">
+                    {WITH_GST_SPECS.map((row) => (
+                      <div key={row.label} className="py-3.5 first:pt-0 last:pb-0">
+                        <p className="font-heading text-xs font-bold uppercase tracking-wider text-[#14171A]">
+                          {row.label}
+                        </p>
+                        <p className="mt-1 text-[13px] leading-relaxed text-[#4B5563] sm:text-sm">
+                          {row.detail}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-7 border-t border-black/[0.06] pt-5">
+                  <p className="inline-block rounded-full bg-[#F3F4F6] px-3.5 py-1.5 text-xs font-medium text-[#374151]">
+                    Ideal for established cooperatives, oil units &amp; nationwide makers.
+                  </p>
+                </div>
+              </div>
+            </ScrollReveal>
+
+            {/* Right Card: Without GST / Enrolment ID — Signature Highlighted Card */}
+            <ScrollReveal delay={0.05} className="flex">
+              <div className="flex w-full flex-col justify-between rounded-3xl border border-[#FF5252]/25 bg-gradient-to-br from-[#FFF5F4] via-white to-[#FFF0EE] p-7 shadow-[0_12px_36px_rgba(255,82,82,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-8">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-[#FF5252] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                      WITHOUT GST (ENROLMENT ID)
+                    </span>
+                    <span className="rounded-full border border-[#1BA672]/25 bg-[#EBF9F3] px-3 py-1 text-xs font-semibold text-[#158058]">
+                      0% GST TCS
+                    </span>
+                  </div>
+
+                  <h3 className="mt-5 font-heading text-xl font-bold text-[#14171A]">
+                    Sell Intra-State Without Regular GST
+                  </h3>
+
+                  <div className="mt-5 divide-y divide-[#FF5252]/10">
+                    {WITHOUT_GST_SPECS.map((row) => (
+                      <div key={row.label} className="py-3.5 first:pt-0 last:pb-0">
+                        <p className="font-heading text-xs font-bold uppercase tracking-wider text-[#14171A]">
+                          {row.label}
+                        </p>
+                        <p className="mt-1 text-[13px] leading-relaxed text-[#4B5563] sm:text-sm">
+                          {row.detail}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[#FF5252]/15 pt-5">
+                  <p className="max-w-[230px] text-xs leading-relaxed text-[#4B5563]">
+                    Need an Enrolment ID? Generate one free on the official GST portal.
+                  </p>
+                  <a
+                    href={BRAND_INFO.gstEnrolmentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full bg-[#14171A] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#272B30]"
+                  >
+                    Generate Enrolment ID
+                  </a>
+                </div>
+              </div>
+            </ScrollReveal>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. OPERATIONS BAND — MATTE OBSIDIAN BLACK (#0F1114) */}
+      <section className="relative overflow-hidden bg-[#0F1114] py-14 text-white md:py-20">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-[#FF5252]/[0.06] blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-[#FF5252]/[0.06] blur-3xl"
+        />
+
+        <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-10">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+            <div
+              ref={opsImgRef}
+              className="group relative h-[320px] overflow-hidden rounded-3xl border border-white/10 shadow-2xl sm:h-[400px] lg:col-span-5"
+            >
+              <ParallaxBanner
+                targetRef={opsImgRef}
+                src={IMAGE_PATHS.sellerPacking}
+                alt="Seller packing handmade products with barcode label and Shiprocket doorstep pickup"
+                className="object-left transition-transform duration-700 group-hover:scale-105"
+              />
+            </div>
+
+            <div className="lg:col-span-7">
+              <ScrollReveal>
+                <h2 className="font-heading text-2xl font-bold leading-tight tracking-[-0.025em] text-white sm:text-[28px] lg:text-[32px]">
+                  How OrgaHome Works for Sellers
+                </h2>
+                <p className="mt-2.5 text-[13px] leading-relaxed text-gray-300 sm:text-sm">
+                  Automated KYC, 48-hour dispatch standards, Shiprocket doorstep pickup, and direct
+                  bank settlements.
+                </p>
+              </ScrollReveal>
+
+              <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {OPERATIONS_CARDS.map((card, idx) => (
+                  <ScrollReveal key={card.num} delay={idx * 0.05} className="flex">
+                    <div className="w-full rounded-2xl border border-white/10 bg-[#16191E] p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-white/25">
+                      <p className="font-heading text-2xl font-bold text-[#FF5252]">{card.num}</p>
+                      <h3 className="mt-3 font-heading text-[15px] font-semibold leading-snug text-white sm:text-base">
+                        {card.title}
+                      </h3>
+                      <p className="mt-2 text-[13px] leading-relaxed text-gray-300 sm:text-sm">
+                        {card.desc}
+                      </p>
+                    </div>
+                  </ScrollReveal>
+                ))}
+              </div>
+
+              <p className="mt-6 border-t border-white/10 pt-4 text-xs leading-relaxed text-gray-400">
+                Statutory Compliance: 0.5% Sec 52 GST TCS (0% on Enrolment ID) &amp; Income Tax TDS
+                where applicable • Packaged non-perishables only (no fresh produce or medical
+                claims).
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. SELLER INTEREST SPLIT CARD — SOFT PEACH BLUSH (#FFF4F0) */}
+      <section id="seller-interest-form" className="scroll-mt-24 bg-[#FFF4F0] py-14 md:py-20">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10">
+          <ScrollReveal>
+            <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-black/[0.08] bg-white shadow-[0_20px_50px_rgba(0,0,0,0.06)] lg:grid-cols-12">
+              {/* Left Info Column */}
+              <div className="flex flex-col justify-between bg-[#0F1114] p-8 text-white sm:p-10 lg:col-span-5">
+                <div>
+                  <h2 className="font-heading text-2xl font-bold leading-tight tracking-[-0.025em] text-white sm:text-[28px]">
+                    Express Your Interest to Sell on OrgaHome
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed text-gray-300">
+                    Share your store details and our seller onboarding desk (operated by{' '}
+                    {BRAND_INFO.proprietorName}) will guide you on getting verified in the OrgaHome
+                    Seller App.
+                  </p>
+
+                  <div className="mt-7 space-y-3">
+                    {[
+                      { num: '01', text: 'Fast Mobile OTP Setup' },
+                      { num: '02', text: 'GSTIN or Free Enrolment ID' },
+                      { num: '03', text: '7-Day Direct Bank Payouts' },
+                    ].map((row) => (
+                      <div
+                        key={row.num}
+                        className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm"
+                      >
+                        <span className="font-heading text-xs font-bold text-[#FF5252]">
+                          {row.num}
+                        </span>
+                        <span className="font-medium text-white/95">{row.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-8 border-t border-white/10 pt-5 text-xs leading-relaxed text-gray-300">
+                  <p className="font-semibold text-white">Seller Onboarding Support</p>
+                  <p className="mt-1">
+                    {BRAND_INFO.supportPhone} •{' '}
+                    <a
+                      href={`mailto:${BRAND_INFO.supportEmail}`}
+                      className="text-white hover:text-[#FF5252]"
+                    >
+                      {BRAND_INFO.supportEmail}
+                    </a>
+                  </p>
+                  <p className="mt-0.5 text-gray-400">{BRAND_INFO.shortSupportHours}</p>
+                </div>
+              </div>
+
+              {/* Right Form Column */}
+              <div className="p-8 sm:p-10 lg:col-span-7">
+                {submitted ? (
+                  <div className="flex h-full flex-col justify-center rounded-2xl border border-[#1BA672]/30 bg-[#EBF9F3] p-6 sm:p-8">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#1BA672]">
+                      Submission Recorded
+                    </p>
+                    <h3 className="mt-1.5 font-heading text-lg font-bold text-[#14171A]">
+                      Seller Interest Recorded for {form.name}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#374151]">
+                      Thank you! We received your details for <strong>{form.category}</strong> in{' '}
+                      <strong>{form.state}</strong> ({gstLabel}). To complete direct registration
+                      immediately via email, click below or reach us at{' '}
+                      <a
+                        href={`mailto:${BRAND_INFO.supportEmail}`}
+                        className="font-semibold underline"
+                      >
+                        {BRAND_INFO.supportEmail}
+                      </a>
+                      .
+                    </p>
+                    <div className="mt-6 flex flex-wrap items-center gap-3">
+                      <a
+                        href={`mailto:${BRAND_INFO.supportEmail}?subject=${mailtoSubject}&body=${mailtoBody}`}
+                        className="inline-flex items-center justify-center rounded-full bg-[#14171A] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#272B30]"
+                      >
+                        Send Details via Email App
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setSubmitted(false)}
+                        className="rounded-full border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-semibold text-[#14171A] transition-colors hover:bg-[#F3F4F6]"
+                      >
+                        Edit Submission
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} noValidate>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="seller-name"
+                          className="block text-xs font-semibold text-[#14171A]"
+                        >
+                          Full Name / Home Store Name *
+                        </label>
+                        <input
+                          id="seller-name"
+                          type="text"
+                          value={form.name}
+                          onChange={(e) => setForm({ ...form, name: e.target.value })}
+                          placeholder="e.g., Meera Nair / Malabar Spice Kitchen"
+                          className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#F8F9FA] px-4 py-3 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5"
+                        />
+                        {errors.name && (
+                          <p className="mt-1 text-xs font-medium text-[#FF5252]">{errors.name}</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="seller-mobile"
+                          className="block text-xs font-semibold text-[#14171A]"
+                        >
+                          10-Digit Mobile Number (India) *
+                        </label>
+                        <input
+                          id="seller-mobile"
+                          type="tel"
+                          value={form.mobile}
+                          onChange={(e) => setForm({ ...form, mobile: e.target.value })}
+                          placeholder="e.g., 9876543210"
+                          className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#F8F9FA] px-4 py-3 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5"
+                        />
+                        {errors.mobile && (
+                          <p className="mt-1 text-xs font-medium text-[#FF5252]">{errors.mobile}</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="seller-state"
+                          className="block text-xs font-semibold text-[#14171A]"
+                        >
+                          State / Union Territory *
+                        </label>
+                        <div className="relative mt-1.5">
+                          <select
+                            id="seller-state"
+                            value={form.state}
+                            onChange={(e) => setForm({ ...form, state: e.target.value })}
+                            className="w-full appearance-none rounded-xl border border-black/10 bg-[#F8F9FA] py-3 pr-10 pl-4 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5"
+                          >
+                            {INDIAN_STATES.map((stateName) => (
+                              <option key={stateName} value={stateName}>
+                                {stateName}
+                              </option>
+                            ))}
+                          </select>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs text-[#6B7280]"
+                          >
+                            &#9662;
+                          </span>
+                        </div>
+                        {errors.state && (
+                          <p className="mt-1 text-xs font-medium text-[#FF5252]">{errors.state}</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="seller-gst"
+                          className="block text-xs font-semibold text-[#14171A]"
+                        >
+                          Do you have a GST Registration? *
+                        </label>
+                        <div className="relative mt-1.5">
+                          <select
+                            id="seller-gst"
+                            value={form.hasGst}
+                            onChange={(e) => setForm({ ...form, hasGst: e.target.value })}
+                            className="w-full appearance-none rounded-xl border border-black/10 bg-[#F8F9FA] py-3 pr-10 pl-4 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5"
+                          >
+                            <option value="no-enrolment">No — Free GST Enrolment ID</option>
+                            <option value="yes-regular">Yes — Regular GSTIN (Pan-India)</option>
+                            <option value="yes-composition">Yes — Composition GSTIN</option>
+                          </select>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs text-[#6B7280]"
+                          >
+                            &#9662;
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label
+                          htmlFor="seller-category"
+                          className="block text-xs font-semibold text-[#14171A]"
+                        >
+                          Primary Product Category (Non-Perishable Only) *
+                        </label>
+                        <div className="relative mt-1.5">
+                          <select
+                            id="seller-category"
+                            value={form.category}
+                            onChange={(e) => setForm({ ...form, category: e.target.value })}
+                            className="w-full appearance-none rounded-xl border border-black/10 bg-[#F8F9FA] py-3 pr-10 pl-4 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5"
+                          >
+                            {ALLOWED_CATEGORIES.map((cat) => (
+                              <option key={cat.id} value={cat.name}>
+                                {cat.name}
+                              </option>
+                            ))}
+                          </select>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs text-[#6B7280]"
+                          >
+                            &#9662;
+                          </span>
+                        </div>
+                        {errors.category && (
+                          <p className="mt-1 text-xs font-medium text-[#FF5252]">
+                            {errors.category}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                      <p className="text-xs text-[#6B7280]">
+                        Zero fresh produce. Verified makers only.
+                      </p>
+                      <button
+                        type="submit"
+                        className="rounded-full bg-[#14171A] px-7 py-3 text-sm font-semibold text-white transition-all hover:bg-[#272B30]"
+                      >
+                        Submit Seller Interest
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+    </div>
+  );
+}
