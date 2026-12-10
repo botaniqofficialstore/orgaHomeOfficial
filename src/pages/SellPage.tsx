@@ -1,10 +1,15 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
+import { Loader2 } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import ParallaxBanner from '../components/ParallaxBanner';
 import { SCROLL_EASE, ScrollReveal } from '../components/ScrollMotion';
+import SubmissionSuccessModal, {
+  type SubmissionSuccessData,
+} from '../components/SubmissionSuccessModal';
 import { BRAND_INFO, IMAGE_PATHS } from '../data/brand';
 import { ALLOWED_CATEGORIES } from '../data/marketplace';
+import { submitSellerInterest, wakeUpBackend } from '../services/publicFormApi';
 
 const INDIAN_STATES = [
   'Andhra Pradesh',
@@ -49,9 +54,18 @@ interface SellerFormState {
 }
 
 const HERO_HIGHLIGHTS = [
-  'Regular GSTIN — Pan-India',
-  'Enrolment ID — 0% GST TCS',
-  '7-Day Direct NEFT / IMPS Payouts',
+  {
+    title: 'Regular GSTIN — Pan-India',
+    subtext: 'Ship across all serviceable Indian states',
+  },
+  {
+    title: 'Enrolment ID — 0% GST TCS',
+    subtext: 'Free intra-state onboarding on GST portal',
+  },
+  {
+    title: '7-Day Direct NEFT / IMPS Payouts',
+    subtext: 'Settled after 7-day buyer return window',
+  },
 ];
 
 const OPERATIONS_CARDS = [
@@ -67,8 +81,8 @@ const OPERATIONS_CARDS = [
   },
   {
     num: '03',
-    title: 'Shiprocket Doorstep Pickup',
-    desc: 'Generate shipping labels directly inside the Seller App. Shiprocket picks up parcels from your registered home or studio address.',
+    title: 'Doorstep Courier Pickup',
+    desc: 'Generate shipping labels directly inside the Seller App. Verified nationwide courier partners pick up parcels from your registered home or studio address.',
   },
   {
     num: '04',
@@ -104,7 +118,7 @@ const WITHOUT_GST_SPECS = [
   {
     label: 'Home-State Delivery',
     detail:
-      'Orders are automatically enabled for buyers inside your registered home state via Shiprocket.',
+      'Orders are automatically enabled for buyers inside your registered home state via verified courier partners.',
   },
   {
     label: 'Zero GST TCS Deduction',
@@ -112,56 +126,159 @@ const WITHOUT_GST_SPECS = [
   },
 ];
 
+const INITIAL_SELLER_FORM: SellerFormState = {
+  name: '',
+  mobile: '',
+  state: 'Kerala',
+  hasGst: 'no-enrolment',
+  category: ALLOWED_CATEGORIES[0].name,
+};
+
+const GST_REGISTRATION_OPTIONS = [
+  { value: 'no-enrolment', label: 'No — Free GST Enrolment ID' },
+  { value: 'yes-regular', label: 'Yes — Regular GSTIN (Pan-India)' },
+  { value: 'yes-composition', label: 'Yes — Composition GSTIN' },
+];
+
+const CATEGORY_OPTIONS = ALLOWED_CATEGORIES.map((cat) => ({
+  value: cat.name,
+  label: cat.name,
+}));
+
 export default function SellPage() {
   const heroRef = useRef<HTMLElement>(null);
-  const opsImgRef = useRef<HTMLDivElement>(null);
+  const slowTimerRef = useRef<number | null>(null);
 
-  const [form, setForm] = useState<SellerFormState>({
-    name: '',
-    mobile: '',
-    state: 'Kerala',
-    hasGst: 'no-enrolment',
-    category: ALLOWED_CATEGORIES[0].name,
-  });
+  const [form, setForm] = useState<SellerFormState>(INITIAL_SELLER_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof SellerFormState, string>>>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSlowConnecting, setIsSlowConnecting] = useState(false);
+  const [modalData, setModalData] = useState<SubmissionSuccessData | null>(null);
+  const [lastSubmittedRef, setLastSubmittedRef] = useState('');
+  const [apiError, setApiError] = useState('');
+
+  useEffect(() => {
+    wakeUpBackend();
+    return () => {
+      if (slowTimerRef.current !== null) {
+        window.clearTimeout(slowTimerRef.current);
+      }
+    };
+  }, []);
+
+  const updateField = <K extends keyof SellerFormState>(field: K, value: SellerFormState[K]) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+    if (apiError) {
+      setApiError('');
+    }
+  };
 
   const validate = (): boolean => {
     const nextErrors: Partial<Record<keyof SellerFormState, string>> = {};
-    if (form.name.trim().length < 2) {
-      nextErrors.name = 'Please enter your full name or home store name.';
+    let firstInvalidId: string | null = null;
+
+    if (form.name.trim().length < 3) {
+      nextErrors.name =
+        'Please enter your full name or home store name (at least 3 characters).';
+      firstInvalidId ??= 'seller-name';
     }
+
     const digitsOnly = form.mobile.replace(/\D/g, '');
     if (!/^[6-9]\d{9}$/.test(digitsOnly)) {
-      nextErrors.mobile = 'Please enter a valid 10-digit Indian mobile number.';
+      nextErrors.mobile = 'Enter a valid 10-digit Indian mobile number starting with 6–9.';
+      firstInvalidId ??= 'seller-mobile';
     }
-    if (!form.state) {
-      nextErrors.state = 'Please select your state or union territory.';
-    }
-    if (!form.category) {
-      nextErrors.category = 'Please choose your primary product category.';
-    }
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
 
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!validate()) return;
-    setSubmitted(true);
+    if (!form.state) {
+      nextErrors.state = 'Please select your State or Union Territory.';
+      firstInvalidId ??= 'seller-state';
+    }
+
+    if (!form.hasGst) {
+      nextErrors.hasGst = 'Please select your GST registration status.';
+      firstInvalidId ??= 'seller-gst';
+    }
+
+    if (!form.category) {
+      nextErrors.category = 'Please select your primary product category.';
+      firstInvalidId ??= 'seller-category';
+    }
+
+    setErrors(nextErrors);
+    if (firstInvalidId) {
+      document.getElementById(firstInvalidId)?.focus();
+      return false;
+    }
+    return true;
   };
 
   const gstLabel =
-    form.hasGst === 'yes-regular'
-      ? 'Yes — Regular GSTIN (Pan-India)'
-      : form.hasGst === 'yes-composition'
-      ? 'Yes — Composition GSTIN'
-      : 'No — Free GST Enrolment ID';
+    GST_REGISTRATION_OPTIONS.find((opt) => opt.value === form.hasGst)?.label ??
+    'No — Free GST Enrolment ID';
 
-  const mailtoSubject = encodeURIComponent(`OrgaHome Seller Onboarding Interest — ${form.name}`);
-  const mailtoBody = encodeURIComponent(
-    `Hello OrgaHome Seller Team,\n\nI would like to onboard as a seller on OrgaHome.\n\nName / Store: ${form.name}\nMobile: +91 ${form.mobile.replace(/\D/g, '')}\nState: ${form.state}\nGST Status: ${gstLabel}\nPrimary Category: ${form.category}\n\nThank you.`
-  );
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (isSubmitting || !validate()) return;
+
+    const trimmedName = form.name.trim();
+    const cleanedMobile = form.mobile.replace(/\D/g, '');
+    const selectedState = form.state;
+    const selectedCategory = form.category;
+    const selectedGst = gstLabel;
+
+    setIsSubmitting(true);
+    setIsSlowConnecting(false);
+    setApiError('');
+    if (slowTimerRef.current !== null) {
+      window.clearTimeout(slowTimerRef.current);
+    }
+    slowTimerRef.current = window.setTimeout(() => {
+      setIsSlowConnecting(true);
+    }, 4000);
+
+    try {
+      const response = await submitSellerInterest({
+        name: trimmedName,
+        phone: cleanedMobile,
+        state: selectedState,
+        gstStatus: selectedGst,
+        category: selectedCategory,
+      });
+      setLastSubmittedRef(response.referenceId);
+      setModalData({
+        referenceId: response.referenceId,
+        microTag: 'SELLER ONBOARDING DESK',
+        title: 'Seller Interest Registered',
+        details: [
+          { label: 'Applicant / Store', value: trimmedName },
+          { label: 'State & GST Status', value: `${selectedState} • ${selectedGst}` },
+          { label: 'Primary Category', value: selectedCategory },
+        ],
+      });
+      setForm(INITIAL_SELLER_FORM);
+      setErrors({});
+    } catch (error) {
+      setApiError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Unable to reach our server right now. Please try again in a moment, or contact us directly at orgahomesupport@gmail.com / +91 73060 45755.'
+      );
+    } finally {
+      if (slowTimerRef.current !== null) {
+        window.clearTimeout(slowTimerRef.current);
+        slowTimerRef.current = null;
+      }
+      setIsSlowConnecting(false);
+      setIsSubmitting(false);
+    }
+  };
 
   const scrollToForm = () => {
     const el = document.getElementById('seller-interest-form');
@@ -203,38 +320,40 @@ export default function SellPage() {
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F1114]/85 via-transparent to-transparent"
         />
 
-        {/* Hero Copy */}
-        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-6 py-14 lg:px-10">
-          <motion.div
-            initial={{ y: 16 }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.5, ease: SCROLL_EASE }}
-            className="max-w-[440px]"
-          >
-            <div className="mb-3 flex items-center gap-2 text-xs text-white/60">
-              <Link to="/" className="transition-colors hover:text-white">
-                Home
-              </Link>
-              <span aria-hidden="true">/</span>
-              <span className="font-medium text-white/90">Sell on OrgaHome</span>
-            </div>
+        {/* Hero Copy Locked to Home Hero Architecture */}
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-6 pt-10 pb-16 lg:px-8 lg:pb-24">
+          <div className="max-w-[460px]">
+            <motion.h1
+              initial={{ y: 16, opacity: 1 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.45, delay: 0, ease: SCROLL_EASE }}
+              className="font-heading text-4xl font-bold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl"
+            >
+              <span className="block">Build Your Brand</span>
+              <span className="block text-[#FF5252]">From Home.</span>
+            </motion.h1>
 
-            <h1 className="font-heading text-4xl font-bold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl">
-              <span className="block">Sell From Home.</span>
-              <span className="block text-[#FF5252]">Earn Directly.</span>
-            </h1>
-
-            <p className="mt-4 text-sm leading-relaxed text-white/80 sm:text-[15px]">
+            <motion.p
+              initial={{ y: 16, opacity: 1 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.45, delay: 0.07, ease: SCROLL_EASE }}
+              className="mt-3.5 max-w-[440px] text-[13px] font-normal leading-[1.6] text-white/75 sm:text-[13.5px]"
+            >
               Built for Indian homemakers, women entrepreneurs, and regional artisans. Onboard with
               a Regular GSTIN for pan-India shipping or a free Government GST Enrolment ID for
               home-state sales.
-            </p>
+            </motion.p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
+            <motion.div
+              initial={{ y: 16, opacity: 1 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.45, delay: 0.14, ease: SCROLL_EASE }}
+              className="mt-7 flex flex-wrap items-center gap-3"
+            >
               <button
                 type="button"
                 onClick={scrollToForm}
-                className="rounded-full bg-[#FF5252] px-6 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#e84545]"
+                className="rounded-full bg-[#FF5252] px-6 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#e84545] active:scale-[0.98]"
               >
                 Register Your Interest
               </button>
@@ -246,20 +365,28 @@ export default function SellPage() {
               >
                 Official GST Portal
               </a>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
         </div>
 
-        {/* Bottom 3-Column Highlight Bar */}
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-8 lg:px-10">
-          <div className="grid grid-cols-1 divide-y divide-white/15 overflow-hidden rounded-2xl border border-white/15 bg-[#0F1114]/65 backdrop-blur-xl sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            {HERO_HIGHLIGHTS.map((item) => (
-              <div
-                key={item}
-                className="flex items-center justify-center px-4 py-3.5 text-center text-xs font-medium tracking-wide text-white/95 sm:text-[13px]"
+        {/* Bottom 3-Column Floating Architectural Highlight Dock */}
+        <div className="relative z-10 mx-auto mt-auto w-full max-w-7xl px-6 pb-4 sm:pb-5 lg:px-8">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {HERO_HIGHLIGHTS.map((item, idx) => (
+              <motion.div
+                key={item.title}
+                initial={{ y: 16, opacity: 1 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 0.45, delay: 0.21 + idx * 0.07, ease: SCROLL_EASE }}
+                className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.12] bg-white/[0.07] px-4 py-3.5 text-center backdrop-blur-xl transition-all duration-300 hover:bg-white/[0.11]"
               >
-                {item}
-              </div>
+                <p className="text-[13.5px] font-semibold leading-snug text-white">
+                  {item.title}
+                </p>
+                <p className="mt-0.5 text-[11.5px] leading-snug text-white/60">
+                  {item.subtext}
+                </p>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -381,15 +508,13 @@ export default function SellPage() {
 
         <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-10">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-            <div
-              ref={opsImgRef}
-              className="group relative h-[320px] overflow-hidden rounded-3xl border border-white/10 shadow-2xl sm:h-[400px] lg:col-span-5"
-            >
-              <ParallaxBanner
-                targetRef={opsImgRef}
+            <div className="group relative h-[320px] min-h-[320px] overflow-hidden rounded-3xl border border-white/10 bg-[#16191E] shadow-2xl sm:h-[400px] lg:col-span-5 lg:h-[430px]">
+              <img
                 src={IMAGE_PATHS.sellerPacking}
-                alt="Seller packing handmade products with barcode label and Shiprocket doorstep pickup"
-                className="object-left transition-transform duration-700 group-hover:scale-105"
+                alt="Seller packing handmade products with barcode label and doorstep courier pickup"
+                loading="lazy"
+                decoding="async"
+                className="h-full min-h-[320px] w-full object-cover object-[30%_15%] opacity-100 transition-transform duration-700 group-hover:scale-105"
               />
             </div>
 
@@ -399,17 +524,20 @@ export default function SellPage() {
                   How OrgaHome Works for Sellers
                 </h2>
                 <p className="mt-2.5 text-[13px] leading-relaxed text-gray-300 sm:text-sm">
-                  Automated KYC, 48-hour dispatch standards, Shiprocket doorstep pickup, and direct
+                  Automated KYC, 48-hour dispatch standards, doorstep courier pickup, and direct
                   bank settlements.
                 </p>
               </ScrollReveal>
 
               <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {OPERATIONS_CARDS.map((card, idx) => (
-                  <ScrollReveal key={card.num} delay={idx * 0.05} className="flex">
-                    <div className="w-full rounded-2xl border border-white/10 bg-[#16191E] p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-white/25">
-                      <p className="font-heading text-2xl font-bold text-[#FF5252]">{card.num}</p>
-                      <h3 className="mt-3 font-heading text-[15px] font-semibold leading-snug text-white sm:text-base">
+                  <ScrollReveal key={card.title} delay={idx * 0.05} className="flex">
+                    <div className="group w-full rounded-2xl border border-white/10 bg-[#16191E] p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-white/25">
+                      <div
+                        className="mb-4 h-1 w-8 rounded-full bg-[#FF5252] transition-all duration-300 group-hover:w-14"
+                        aria-hidden="true"
+                      />
+                      <h3 className="font-heading text-[15px] font-semibold leading-snug text-white sm:text-base">
                         {card.title}
                       </h3>
                       <p className="mt-2 text-[13px] leading-relaxed text-gray-300 sm:text-sm">
@@ -449,18 +577,19 @@ export default function SellPage() {
 
                   <div className="mt-7 space-y-3">
                     {[
-                      { num: '01', text: 'Fast Mobile OTP Setup' },
-                      { num: '02', text: 'GSTIN or Free Enrolment ID' },
-                      { num: '03', text: '7-Day Direct Bank Payouts' },
-                    ].map((row) => (
+                      'Fast Mobile OTP Setup',
+                      'GSTIN or Free Enrolment ID',
+                      '7-Day Direct Bank Payouts',
+                    ].map((label) => (
                       <div
-                        key={row.num}
+                        key={label}
                         className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm"
                       >
-                        <span className="font-heading text-xs font-bold text-[#FF5252]">
-                          {row.num}
-                        </span>
-                        <span className="font-medium text-white/95">{row.text}</span>
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 shrink-0 rounded-full bg-[#FF5252]"
+                        />
+                        <span className="font-medium text-white/95">{label}</span>
                       </div>
                     ))}
                   </div>
@@ -482,45 +611,25 @@ export default function SellPage() {
               </div>
 
               {/* Right Form Column */}
-              <div className="p-8 sm:p-10 lg:col-span-7">
-                {submitted ? (
-                  <div className="flex h-full flex-col justify-center rounded-2xl border border-[#1BA672]/30 bg-[#EBF9F3] p-6 sm:p-8">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#1BA672]">
-                      Submission Recorded
-                    </p>
-                    <h3 className="mt-1.5 font-heading text-lg font-bold text-[#14171A]">
-                      Seller Interest Recorded for {form.name}
+              <div className="flex flex-col justify-between bg-white p-8 sm:p-10 lg:col-span-7">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-heading text-2xl font-bold tracking-tight text-[#14171A]">
+                      Seller Registration Interest
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#374151]">
-                      Thank you! We received your details for <strong>{form.category}</strong> in{' '}
-                      <strong>{form.state}</strong> ({gstLabel}). To complete direct registration
-                      immediately via email, click below or reach us at{' '}
-                      <a
-                        href={`mailto:${BRAND_INFO.supportEmail}`}
-                        className="font-semibold underline"
-                      >
-                        {BRAND_INFO.supportEmail}
-                      </a>
-                      .
+                    <p className="mt-1.5 text-[13.5px] text-[#6B7280]">
+                      Share your store details below for onboarding guidance via SMS or email.
                     </p>
-                    <div className="mt-6 flex flex-wrap items-center gap-3">
-                      <a
-                        href={`mailto:${BRAND_INFO.supportEmail}?subject=${mailtoSubject}&body=${mailtoBody}`}
-                        className="inline-flex items-center justify-center rounded-full bg-[#14171A] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#272B30]"
-                      >
-                        Send Details via Email App
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => setSubmitted(false)}
-                        className="rounded-full border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-semibold text-[#14171A] transition-colors hover:bg-[#F3F4F6]"
-                      >
-                        Edit Submission
-                      </button>
-                    </div>
                   </div>
-                ) : (
-                  <form onSubmit={handleSubmit} noValidate>
+                  {lastSubmittedRef && (
+                    <span className="inline-flex items-center rounded-full border border-[#FF5252]/25 bg-[#FFF1F2] px-3 py-1 font-mono text-[11px] font-semibold text-[#FF5252]">
+                      Last submitted: {lastSubmittedRef}
+                    </span>
+                  )}
+                </div>
+
+                <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-1 flex-col justify-between">
+                  <div>
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <div>
                         <label
@@ -532,13 +641,21 @@ export default function SellPage() {
                         <input
                           id="seller-name"
                           type="text"
+                          disabled={isSubmitting}
                           value={form.name}
-                          onChange={(e) => setForm({ ...form, name: e.target.value })}
+                          onChange={(e) => updateField('name', e.target.value)}
+                          aria-invalid={Boolean(errors.name) || undefined}
                           placeholder="e.g., Meera Nair / Malabar Spice Kitchen"
-                          className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#F8F9FA] px-4 py-3 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5"
+                          className={`mt-1.5 w-full rounded-xl border px-4 py-2.5 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5 disabled:cursor-not-allowed disabled:opacity-75 ${
+                            errors.name
+                              ? 'border-[#FF5252] bg-[#FFF8F8]'
+                              : 'border-black/10 bg-[#F8F9FA]'
+                          }`}
                         />
                         {errors.name && (
-                          <p className="mt-1 text-xs font-medium text-[#FF5252]">{errors.name}</p>
+                          <p className="mt-1 text-[11.5px] font-medium text-[#FF5252]">
+                            {errors.name}
+                          </p>
                         )}
                       </div>
 
@@ -552,13 +669,25 @@ export default function SellPage() {
                         <input
                           id="seller-mobile"
                           type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
+                          disabled={isSubmitting}
                           value={form.mobile}
-                          onChange={(e) => setForm({ ...form, mobile: e.target.value })}
+                          onChange={(e) =>
+                            updateField('mobile', e.target.value.replace(/\D/g, '').slice(0, 10))
+                          }
+                          aria-invalid={Boolean(errors.mobile) || undefined}
                           placeholder="e.g., 9876543210"
-                          className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#F8F9FA] px-4 py-3 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5"
+                          className={`mt-1.5 w-full rounded-xl border px-4 py-2.5 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5 disabled:cursor-not-allowed disabled:opacity-75 ${
+                            errors.mobile
+                              ? 'border-[#FF5252] bg-[#FFF8F8]'
+                              : 'border-black/10 bg-[#F8F9FA]'
+                          }`}
                         />
                         {errors.mobile && (
-                          <p className="mt-1 text-xs font-medium text-[#FF5252]">{errors.mobile}</p>
+                          <p className="mt-1 text-[11.5px] font-medium text-[#FF5252]">
+                            {errors.mobile}
+                          </p>
                         )}
                       </div>
 
@@ -569,28 +698,21 @@ export default function SellPage() {
                         >
                           State / Union Territory *
                         </label>
-                        <div className="relative mt-1.5">
-                          <select
+                        <div className="mt-1.5">
+                          <CustomSelect
                             id="seller-state"
                             value={form.state}
-                            onChange={(e) => setForm({ ...form, state: e.target.value })}
-                            className="w-full appearance-none rounded-xl border border-black/10 bg-[#F8F9FA] py-3 pr-10 pl-4 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5"
-                          >
-                            {INDIAN_STATES.map((stateName) => (
-                              <option key={stateName} value={stateName}>
-                                {stateName}
-                              </option>
-                            ))}
-                          </select>
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs text-[#6B7280]"
-                          >
-                            &#9662;
-                          </span>
+                            onChange={(val) => updateField('state', val)}
+                            options={INDIAN_STATES}
+                            placeholder="Select State or Union Territory"
+                            disabled={isSubmitting}
+                            hasError={Boolean(errors.state)}
+                          />
                         </div>
                         {errors.state && (
-                          <p className="mt-1 text-xs font-medium text-[#FF5252]">{errors.state}</p>
+                          <p className="mt-1 text-[11.5px] font-medium text-[#FF5252]">
+                            {errors.state}
+                          </p>
                         )}
                       </div>
 
@@ -601,24 +723,22 @@ export default function SellPage() {
                         >
                           Do you have a GST Registration? *
                         </label>
-                        <div className="relative mt-1.5">
-                          <select
+                        <div className="mt-1.5">
+                          <CustomSelect
                             id="seller-gst"
                             value={form.hasGst}
-                            onChange={(e) => setForm({ ...form, hasGst: e.target.value })}
-                            className="w-full appearance-none rounded-xl border border-black/10 bg-[#F8F9FA] py-3 pr-10 pl-4 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5"
-                          >
-                            <option value="no-enrolment">No — Free GST Enrolment ID</option>
-                            <option value="yes-regular">Yes — Regular GSTIN (Pan-India)</option>
-                            <option value="yes-composition">Yes — Composition GSTIN</option>
-                          </select>
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs text-[#6B7280]"
-                          >
-                            &#9662;
-                          </span>
+                            onChange={(val) => updateField('hasGst', val)}
+                            options={GST_REGISTRATION_OPTIONS}
+                            placeholder="Select GST Registration Status"
+                            disabled={isSubmitting}
+                            hasError={Boolean(errors.hasGst)}
+                          />
                         </div>
+                        {errors.hasGst && (
+                          <p className="mt-1 text-[11.5px] font-medium text-[#FF5252]">
+                            {errors.hasGst}
+                          </p>
+                        )}
                       </div>
 
                       <div className="sm:col-span-2">
@@ -628,52 +748,66 @@ export default function SellPage() {
                         >
                           Primary Product Category (Non-Perishable Only) *
                         </label>
-                        <div className="relative mt-1.5">
-                          <select
+                        <div className="mt-1.5">
+                          <CustomSelect
                             id="seller-category"
                             value={form.category}
-                            onChange={(e) => setForm({ ...form, category: e.target.value })}
-                            className="w-full appearance-none rounded-xl border border-black/10 bg-[#F8F9FA] py-3 pr-10 pl-4 text-sm text-[#14171A] outline-none transition focus:border-[#14171A] focus:bg-white focus:ring-2 focus:ring-black/5"
-                          >
-                            {ALLOWED_CATEGORIES.map((cat) => (
-                              <option key={cat.id} value={cat.name}>
-                                {cat.name}
-                              </option>
-                            ))}
-                          </select>
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs text-[#6B7280]"
-                          >
-                            &#9662;
-                          </span>
+                            onChange={(val) => updateField('category', val)}
+                            options={CATEGORY_OPTIONS}
+                            placeholder="Select Primary Product Category"
+                            disabled={isSubmitting}
+                            hasError={Boolean(errors.category)}
+                          />
                         </div>
                         {errors.category && (
-                          <p className="mt-1 text-xs font-medium text-[#FF5252]">
+                          <p className="mt-1 text-[11.5px] font-medium text-[#FF5252]">
                             {errors.category}
                           </p>
                         )}
                       </div>
                     </div>
+                  </div>
 
-                    <div className="mt-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <div>
+                    {apiError && (
+                      <div
+                        role="alert"
+                        className="mt-5 rounded-xl border border-[#FF5252]/30 bg-[#FFF5F5] px-4 py-3 text-[12.5px] font-medium text-[#B91C1C]"
+                      >
+                        {apiError}
+                      </div>
+                    )}
+
+                    <div className="mt-7 flex flex-col justify-between gap-4 border-t border-black/[0.06] pt-4 sm:flex-row sm:items-center">
                       <p className="text-xs text-[#6B7280]">
                         Zero fresh produce. Verified makers only.
                       </p>
                       <button
                         type="submit"
-                        className="rounded-full bg-[#14171A] px-7 py-3 text-sm font-semibold text-white transition-all hover:bg-[#272B30]"
+                        disabled={isSubmitting}
+                        className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#14171A] px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#FF5252] disabled:cursor-not-allowed disabled:opacity-75"
                       >
-                        Submit Seller Interest
+                        {isSubmitting && (
+                          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                        )}
+                        <span>
+                          {isSubmitting
+                            ? isSlowConnecting
+                              ? 'Connecting to server, please wait...'
+                              : 'Submitting Details...'
+                            : 'Submit Seller Interest'}
+                        </span>
                       </button>
                     </div>
-                  </form>
-                )}
+                  </div>
+                </form>
               </div>
             </div>
           </ScrollReveal>
         </div>
       </section>
+
+      <SubmissionSuccessModal data={modalData} onClose={() => setModalData(null)} />
     </div>
   );
 }

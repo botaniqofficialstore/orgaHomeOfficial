@@ -5,22 +5,18 @@ import { IMAGE_PATHS } from '../data/brand';
 
 const CUSTOMER_FEATURES = [
   {
-    num: '01',
     title: 'Regional Discovery',
     desc: 'Browse verified makers across Kerala, Rajasthan, Tamil Nadu & more.',
   },
   {
-    num: '02',
-    title: 'PhonePe & COD',
+    title: 'UPI, Cards & COD',
     desc: 'Pay seamlessly via UPI, Cards, NetBanking, or Cash on Delivery.',
   },
   {
-    num: '03',
-    title: 'Live Shiprocket Tracking',
+    title: 'Live Order Tracking',
     desc: 'Follow AWB pickup and transit milestones inside My Orders.',
   },
   {
-    num: '04',
     title: '7-Day Buyer Returns',
     desc: 'Simple in-app return requests with 5–7 business day refunds.',
   },
@@ -28,22 +24,18 @@ const CUSTOMER_FEATURES = [
 
 const SELLER_FEATURES = [
   {
-    num: '01',
     title: '5-Minute OTP Onboarding',
     desc: 'Verify GSTIN or Non-GST Enrolment ID directly from mobile.',
   },
   {
-    num: '02',
     title: 'Bank & IFSC Verification',
     desc: 'Automated account validation before publishing live products.',
   },
   {
-    num: '03',
     title: '48-Hour Order Pipeline',
-    desc: 'Accept orders, print labels, and trigger Shiprocket pickup.',
+    desc: 'Accept orders, print labels, and trigger doorstep courier pickup.',
   },
   {
-    num: '04',
     title: '7-Day NEFT / IMPS Payouts',
     desc: 'Escrow settlements plus GST TCS & Income Tax TDS statements.',
   },
@@ -129,8 +121,8 @@ export default function AppEcosystemShowcase() {
             Two Apps One Marketplace.
           </h2>
           <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#4B5563] sm:text-sm">
-            Dedicated Android apps for shoppers and home-based sellers, synced with live
-            Shiprocket tracking, PhonePe payments, and 7-day escrow settlements.
+            Dedicated Android apps for shoppers and home-based sellers, synced with live order
+            tracking, RBI-compliant UPI &amp; card payments, and 7-day escrow settlements.
           </p>
         </div>
 
@@ -217,7 +209,7 @@ export default function AppEcosystemShowcase() {
                     </h3>
                     <p className="mt-2.5 text-[13px] leading-relaxed text-[#4B5563] sm:text-sm">
                       {isCustomer
-                        ? 'Discover authentic regional food staples, utensils, textiles, and cultural décor sorted across Indian states—with transparent seller verification, PhonePe checkout, Cash on Delivery, and live Shiprocket order tracking.'
+                        ? 'Discover authentic regional food staples, utensils, textiles, and cultural décor sorted across Indian states—with transparent seller verification, secure UPI, Card & NetBanking checkout, Cash on Delivery, and live order tracking.'
                         : 'Built so any homemaker or artisan can onboard independently on mobile, verify GSTIN or Enrolment ID + bank account, manage orders within the 48-hour SLA, and track 7-day escrow settlements.'}
                     </p>
                   </div>
@@ -226,7 +218,7 @@ export default function AppEcosystemShowcase() {
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     {features.map((feat, index) => (
                       <motion.div
-                        key={`${activeAppTab}-${feat.num}`}
+                        key={`${activeAppTab}-${feat.title}`}
                         initial={{ y: 14, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         transition={{
@@ -236,13 +228,10 @@ export default function AppEcosystemShowcase() {
                         }}
                         className="rounded-2xl border border-[#E5E7EB] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-black/15 hover:shadow-md"
                       >
-                        <p className="font-heading text-[11px] font-bold text-[#FF5252]">
-                          {feat.num}
-                        </p>
-                        <p className="mt-1 font-heading text-[15px] font-semibold leading-snug text-[#14171A]">
+                        <p className="font-heading text-[14px] font-semibold leading-snug text-[#14171A]">
                           {feat.title}
                         </p>
-                        <p className="mt-1 text-[13px] leading-relaxed text-[#6B7280]">
+                        <p className="mt-1 text-[12.5px] leading-relaxed text-[#6B7280]">
                           {feat.desc}
                         </p>
                       </motion.div>
@@ -272,7 +261,7 @@ export default function AppEcosystemShowcase() {
 
             {/* Choreographed 3D Right-Side Phone Stage */}
             <div
-              className="flex min-h-[470px] items-center justify-center py-4 lg:col-span-6"
+              className="flex min-h-[470px] items-center justify-center py-6 lg:col-span-6"
               style={{ perspective: 1200 }}
             >
               <AnimatePresence mode="wait" initial={false} custom={direction}>
@@ -298,6 +287,8 @@ export default function AppEcosystemShowcase() {
                           <img
                             src={IMAGE_PATHS.appCustomerHome}
                             alt="OrgaHome Customer App home discovery screen"
+                            loading="lazy"
+                            decoding="async"
                             className="aspect-[9/19.5] w-full object-cover object-top"
                           />
                         </div>
@@ -312,20 +303,22 @@ export default function AppEcosystemShowcase() {
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    className="relative flex items-start justify-center pb-4"
+                    className="relative flex items-center justify-center"
                   >
                     {/* Left Phone: Seller Login (angled, offset, smooth loop) */}
                     <motion.div
                       animate={{ y: [0, -6, 0] }}
                       transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
                       whileHover={{ rotate: 0, scale: 1.04, y: -8, zIndex: 30 }}
-                      className="relative z-10 mt-5 w-[195px] -rotate-3 cursor-pointer sm:w-[210px]"
+                      className="relative z-10 mt-3 w-[195px] -rotate-3 cursor-pointer sm:w-[210px]"
                     >
                       <div className="rounded-[28px] bg-[#16181D] p-[4px] ring-1 ring-black/15 shadow-[0_28px_60px_-18px_rgba(15,17,20,0.28)]">
                         <div className="overflow-hidden rounded-[24px] bg-white">
                           <img
                             src={IMAGE_PATHS.appSellerLogin}
                             alt="OrgaHome Seller App mobile OTP login screen"
+                            loading="lazy"
+                            decoding="async"
                             className="aspect-[9/19.5] w-full object-cover object-top"
                           />
                         </div>
@@ -356,6 +349,8 @@ export default function AppEcosystemShowcase() {
                             <img
                               src={IMAGE_PATHS.appSellerDashboard}
                               alt="OrgaHome Seller App orders pipeline and weekly revenue dashboard"
+                              loading="lazy"
+                              decoding="async"
                               className="aspect-[9/19.5] w-full object-cover object-top"
                             />
                           </div>

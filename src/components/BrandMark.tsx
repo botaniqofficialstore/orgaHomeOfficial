@@ -16,12 +16,12 @@ export default function BrandMark({ darkBackground = false, size = 'md' }: Brand
 
   if (!logoError) {
     return (
-      <span className="inline-flex items-center select-none">
+      <span className="m-0 inline-flex items-center py-0 leading-none select-none">
         <img
           src={IMAGE_PATHS.logo}
           alt="OrgaHome"
           onError={() => setLogoError(true)}
-          className={`${wordmarkHeight} w-auto object-contain`}
+          className={`block ${wordmarkHeight} w-auto object-contain`}
         />
       </span>
     );

@@ -7,7 +7,6 @@ export default function TermsPage() {
     <LegalPageLayout
       title="Terms & Conditions"
       subtitle="Governing rules for buyers, independent sellers, KYC verification, non-perishable product listings, payments, and dispute resolution on OrgaHome."
-      breadcrumb="Terms & Conditions"
     >
       <ScrollReveal>
         <section>
@@ -87,7 +86,7 @@ export default function TermsPage() {
             </li>
             <li>
               <strong>Pickup Address &amp; Bank Verification:</strong> Sellers must configure a
-              valid Indian pickup pincode for Shiprocket courier pickup and complete automated bank
+              valid Indian pickup pincode for doorstep courier pickup and complete automated bank
               account (Account Number + IFSC + Account Holder Name) verification.
             </li>
           </ul>
@@ -99,10 +98,9 @@ export default function TermsPage() {
           <h2>4. Allowed Categories, Product Standards &amp; Prohibited Items</h2>
           <p>
             OrgaHome strictly permits packaged, shelf-stable, handmade, natural, and culturally
-            inspired goods across our 8 curated non-perishable categories (Superfoods &amp;
-            Cold-Pressed Oils, Traditional Utensils, Cultural &amp; Festive Décor, Natural Personal
-            Care, Handcrafted Fashion &amp; Handloom, Natural Baby &amp; Kids Essentials, Home
-            Garden &amp; Planters, and Natural Pet Care).
+            inspired goods across our 10 curated non-perishable categories (Groceries, Kitchen &amp;
+            Dining, Fashion, Personal Care, Ayurvedic, Beverages, Baby &amp; Kids, Furniture &amp;
+            Decor, Home &amp; Garden, and Pet Care).
           </p>
           <ul>
             <li>
@@ -134,12 +132,12 @@ export default function TermsPage() {
             </li>
             <li>
               Buyers may pay digitally via UPI, Debit/Credit Cards, or NetBanking through{' '}
-              <strong>PhonePe Payment Gateway</strong>, or select Cash on Delivery (COD) where
-              supported.
+              <strong>authorized online payment gateways</strong>, or select Cash on Delivery (COD)
+              where supported.
             </li>
             <li>
               <strong>48-Hour Seller SLA:</strong> Sellers must accept incoming orders and mark them
-              ready for Shiprocket pickup within <strong>48 hours</strong>. Unaccepted orders are
+              ready for courier pickup within <strong>48 hours</strong>. Unaccepted orders are
               automatically cancelled with a full buyer refund.
             </li>
             <li>

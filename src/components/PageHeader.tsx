@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { BRAND_INFO } from '../data/brand';
 import { SCROLL_EASE } from './ScrollMotion';
@@ -6,14 +5,12 @@ import { SCROLL_EASE } from './ScrollMotion';
 interface PageHeaderProps {
   title: string;
   subtitle: string;
-  breadcrumb: string;
   showLegalNotice?: boolean;
 }
 
 export default function PageHeader({
   title,
   subtitle,
-  breadcrumb,
   showLegalNotice = false,
 }: PageHeaderProps) {
   return (
@@ -31,14 +28,6 @@ export default function PageHeader({
           transition={{ duration: 0.45, ease: SCROLL_EASE }}
           className="max-w-2xl"
         >
-          <div className="mb-3.5 flex flex-wrap items-center gap-2 text-xs text-gray-400">
-            <Link to="/" className="transition-colors hover:text-white">
-              Home
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="font-medium text-white">{breadcrumb}</span>
-          </div>
-
           <h1
             className={
               showLegalNotice

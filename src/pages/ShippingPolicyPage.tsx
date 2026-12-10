@@ -6,8 +6,7 @@ export default function ShippingPolicyPage() {
   return (
     <LegalPageLayout
       title="Shipping & Delivery Policy"
-      subtitle="Doorstep seller pickups and pan-India or home-state delivery powered by Shiprocket, with 48-hour dispatch standards and live AWB tracking."
-      breadcrumb="Shipping Policy"
+      subtitle="Doorstep seller pickups and pan-India or home-state delivery powered by verified nationwide courier partners, with 48-hour dispatch standards and live AWB tracking."
     >
       <ScrollReveal>
         <section>
@@ -15,8 +14,9 @@ export default function ShippingPolicyPage() {
             <strong>Effective Date:</strong> {BRAND_INFO.effectiveDate}
           </p>
           <p>
-            {BRAND_INFO.ownershipStatement} OrgaHome partners with <strong>Shiprocket</strong> and
-            its pan-India network of surface and air courier partners to pick up packaged
+            {BRAND_INFO.ownershipStatement} OrgaHome works with{' '}
+            <strong>authorized logistics partners</strong> and a pan-India network of verified
+            surface and air couriers to pick up packaged
             non-perishable items directly from verified home makers&apos; and artisans&apos;
             doorsteps and deliver them safely across serviceable Indian pincodes.
           </p>
@@ -29,7 +29,7 @@ export default function ShippingPolicyPage() {
           <ul>
             <li>
               Upon order confirmation, Sellers receive an instant alert on the OrgaHome Seller App
-              and must accept, pack safely, and mark the order ready for Shiprocket pickup within{' '}
+              and must accept, pack safely, and mark the order ready for courier pickup within{' '}
               <strong>48 hours</strong>.
             </li>
             <li>
@@ -49,7 +49,7 @@ export default function ShippingPolicyPage() {
         <section>
           <h2>2. Estimated Delivery Timeline</h2>
           <p>
-            Once picked up by the assigned Shiprocket courier partner, standard delivery across
+            Once picked up by the assigned courier partner, standard delivery across
             India takes <strong>3–7 business days</strong> depending on the origin state,
             destination city or rural pincode, and seasonal weather or festival transit schedules.
           </p>

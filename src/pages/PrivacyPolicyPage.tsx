@@ -7,7 +7,6 @@ export default function PrivacyPolicyPage() {
     <LegalPageLayout
       title="Privacy Policy"
       subtitle="How OrgaHome collects, verifies, uses, safeguards, and deletes personal and seller KYC information across our web platform and mobile applications."
-      breadcrumb="Privacy Policy"
     >
       <ScrollReveal>
         <section>
@@ -98,15 +97,14 @@ export default function PrivacyPolicyPage() {
           </p>
           <ul>
             <li>
-              <strong>Payment Processing:</strong> Authorized payment gateway partners including{' '}
-              <strong>PhonePe Payment Gateway</strong> process UPI, debit/credit card, and
-              NetBanking transactions securely. OrgaHome does not store raw card numbers, CVVs, or
-              UPI PINs on its servers.
+              <strong>Payment Processing:</strong> RBI-compliant authorized online payment
+              gateways process UPI, debit/credit card, and NetBanking transactions securely.
+              OrgaHome does not store raw card numbers, CVVs, or UPI PINs on its servers.
             </li>
             <li>
               <strong>Logistics &amp; Courier Delivery:</strong> Verified shipping details (recipient
               name, delivery address, phone number, seller pickup address, and order weight) are
-              shared with <strong>Shiprocket</strong> and its integrated courier partners to generate
+              shared with verified nationwide courier and authorized logistics partners to generate
               AWBs, pick up parcels, and complete doorstep delivery.
             </li>
             <li>

@@ -10,6 +10,7 @@ interface ParallaxBannerProps {
   className?: string;
   isTopHero?: boolean;
   priority?: boolean;
+  parallaxRange?: [number, number];
 }
 
 export default function ParallaxBanner({
@@ -20,6 +21,7 @@ export default function ParallaxBanner({
   className = 'object-center',
   isTopHero = false,
   priority = false,
+  parallaxRange,
 }: ParallaxBannerProps) {
   const [currentSrc, setCurrentSrc] = useState(src);
 
@@ -28,7 +30,8 @@ export default function ParallaxBanner({
     offset: isTopHero ? ['start start', 'end start'] : ['start end', 'end start'],
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], isTopHero ? [0, 22] : [-22, 22]);
+  const range: [number, number] = parallaxRange ?? (isTopHero ? [0, 22] : [-22, 22]);
+  const y = useTransform(scrollYProgress, [0, 1], range);
   const scale = useTransform(scrollYProgress, [0, 1], [1.07, 1.0]);
 
   return (
@@ -36,6 +39,7 @@ export default function ParallaxBanner({
       src={currentSrc}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
+      decoding={priority ? 'sync' : 'async'}
       onError={() => {
         if (fallbackSrc && currentSrc !== fallbackSrc) {
           setCurrentSrc(fallbackSrc);

@@ -7,7 +7,6 @@ export default function RefundPolicyPage() {
     <LegalPageLayout
       title="Refund, Return & Cancellation Policy"
       subtitle="Transparent 7-day return eligibility, 48-hour seller auto-cancellation protection, and guaranteed 5–7 business day refund timelines for Prepaid and COD orders."
-      breadcrumb="Refund & Return Policy"
     >
       <ScrollReveal>
         <section>
@@ -51,7 +50,8 @@ export default function RefundPolicyPage() {
           </ul>
           <p>
             For transit damage or wrong-item claims, sharing clear unboxing or product photographs
-            in the app expedites verification and reverse pickup scheduling via Shiprocket.
+            in the app expedites verification and reverse pickup scheduling via our authorized
+            logistics partners.
           </p>
         </section>
       </ScrollReveal>
@@ -63,7 +63,7 @@ export default function RefundPolicyPage() {
             <li>
               <strong>Buyer Cancellation Before Shipment:</strong> Buyers may cancel an order free of
               charge directly from the OrgaHome Customer App before the Seller packs and hands over
-              the shipment to Shiprocket.
+              the shipment to the assigned courier partner.
             </li>
             <li>
               <strong>Automatic Cancellation After 48 Hours:</strong> Every Seller operates under a
@@ -86,7 +86,10 @@ export default function RefundPolicyPage() {
           </p>
           <ul>
             <li>
-              <strong>Prepaid Orders (UPI, Debit/Credit Card, NetBanking via PhonePe):</strong>{' '}
+              <strong>
+                Prepaid Orders (UPI, Debit/Credit Card, NetBanking via authorized online payment
+                gateways):
+              </strong>{' '}
               Refunded automatically back to the original payment source (UPI handle, bank account,
               or card) used during checkout within <strong>5–7 business days</strong>. No manual bank
               entry is needed.

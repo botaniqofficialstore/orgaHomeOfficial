@@ -8,7 +8,6 @@ import { BRAND_INFO } from '../data/brand';
 interface LegalPageLayoutProps {
   title: string;
   subtitle: string;
-  breadcrumb: string;
   children: ReactNode;
 }
 
@@ -22,7 +21,6 @@ const LEGAL_LINKS = [
 export default function LegalPageLayout({
   title,
   subtitle,
-  breadcrumb,
   children,
 }: LegalPageLayoutProps) {
   const { pathname } = useLocation();
@@ -32,7 +30,6 @@ export default function LegalPageLayout({
       <PageHeader
         title={title}
         subtitle={subtitle}
-        breadcrumb={breadcrumb}
         showLegalNotice
       />
 

@@ -22,8 +22,8 @@ export const BRAND_INFO = {
     sla: 'Grievances are acknowledged within 48 hours and resolved within 30 days in accordance with the Consumer Protection (E-Commerce) Rules, 2020 and IT Rules.',
   },
   operations: {
-    logisticsPartner: 'Shiprocket',
-    paymentGateway: 'PhonePe Payment Gateway',
+    logisticsPartner: 'Authorized Nationwide Courier Partners',
+    paymentGateway: 'RBI-Compliant Payment Gateways',
     returnWindowDays: 7,
     sellerDispatchSlaHours: 48,
     settlementWindowDays: 7,
@@ -35,10 +35,12 @@ export const BRAND_INFO = {
 export const IMAGE_PATHS = {
   logo: '/images/orgahome-logo.png',
   heroHomemaker: '/images/hero-homemaker.webp',
+  categoryModule: '/images/categoryModule.webp',
   indianCraftsGrid: '/images/indian-crafts-grid.webp',
   sellerPacking: '/images/seller-packing.webp',
   homeDecorUtensils: '/images/home-decor-utensils.webp',
   sellerCelebration: '/images/seller-celebration.webp',
+  contact: '/images/contact.webp',
   appCustomerHome: '/images/app-customer-home.webp',
   appSellerLogin: '/images/app-seller-login.webp',
   appSellerDashboard: '/images/app-seller-dashboard.webp',

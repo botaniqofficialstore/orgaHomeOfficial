@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AnimatePresence, LayoutGroup, motion, useMotionValueEvent, useScroll } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import BrandMark from './BrandMark';
 
@@ -20,31 +20,38 @@ const NAV_LINKS: NavLinkItem[] = [
   { id: 'contact', label: 'Contact', to: '/contact' },
 ];
 
-const ACTIVE_SPRING = {
+const PILL_SPRING = {
   type: 'spring' as const,
-  stiffness: 380,
-  damping: 32,
-  mass: 0.8,
-};
-
-const HOVER_SPRING = {
-  type: 'spring' as const,
-  stiffness: 450,
-  damping: 35,
+  stiffness: 420,
+  damping: 34,
+  mass: 0.7,
 };
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [hoveredNav, setHoveredNav] = useState<NavId | null>(null);
   const [homeSpyNav, setHomeSpyNav] = useState<'home' | 'categories'>('home');
+  const [pillStyle, setPillStyle] = useState<{ left: number; width: number; visible: boolean }>({
+    left: 0,
+    width: 0,
+    visible: false,
+  });
+
   const scrollLockRef = useRef<{ target: 'home' | 'categories'; until: number } | null>(null);
+  const linkRefs = useRef<Partial<Record<NavId, HTMLAnchorElement | null>>>({});
 
   const location = useLocation();
   const { scrollY } = useScroll();
 
+  useEffect(() => {
+    const syncInitialScroll = () => {
+      setScrolled(window.scrollY > 16);
+    };
+    syncInitialScroll();
+  }, []);
+
   useMotionValueEvent(scrollY, 'change', (latest) => {
-    const nextScrolled = latest > 24;
+    const nextScrolled = latest > 16;
     if (nextScrolled !== scrolled) {
       setScrolled(nextScrolled);
     }
@@ -82,6 +89,10 @@ export default function Navbar() {
       const headerOffset = 100;
       const insideCategories = rect.top <= headerOffset && rect.bottom > headerOffset;
       setHomeSpyNav(insideCategories ? 'categories' : 'home');
+
+      if (!insideCategories && rect.bottom <= headerOffset && window.location.hash === '#categories') {
+        window.history.replaceState(null, '', '/');
+      }
     };
 
     const rafId = window.requestAnimationFrame(updateSpy);
@@ -102,6 +113,40 @@ export default function Navbar() {
     if (location.pathname === '/contact') return 'contact';
     return null;
   })();
+
+  // Measure horizontal pill coordinates purely relative to the <nav> container (zero FLIP / scroll drift)
+  useLayoutEffect(() => {
+    let active = true;
+
+    const measureActivePill = () => {
+      if (!active) return;
+      if (!activeNav) {
+        setPillStyle((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        return;
+      }
+
+      const el = linkRefs.current[activeNav];
+      if (!el) {
+        setPillStyle((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        return;
+      }
+
+      const nextLeft = el.offsetLeft;
+      const nextWidth = el.offsetWidth;
+      setPillStyle({ left: nextLeft, width: nextWidth, visible: nextWidth > 0 });
+    };
+
+    measureActivePill();
+    window.addEventListener('resize', measureActivePill, { passive: true });
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(measureActivePill);
+    }
+
+    return () => {
+      active = false;
+      window.removeEventListener('resize', measureActivePill);
+    };
+  }, [activeNav]);
 
   const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, item: NavLinkItem) => {
     setMobileOpen(false);
@@ -130,8 +175,10 @@ export default function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b border-black/[0.06] bg-white/90 backdrop-blur-xl transition-shadow duration-300 ${
-        scrolled ? 'shadow-[0_8px_30px_rgba(0,0,0,0.05)]' : ''
+      className={`fixed inset-x-0 top-0 z-50 h-[72px] backdrop-saturate-150 transition-all duration-300 ${
+        scrolled
+          ? 'border-b border-black/[0.08] bg-white/76 shadow-[0_8px_30px_rgba(15,17,20,0.06)] backdrop-blur-2xl'
+          : 'border-b border-black/[0.06] bg-white/82 backdrop-blur-xl'
       }`}
     >
       <div className="relative flex h-[72px] w-full items-center justify-between px-5 sm:px-8 lg:px-12">
@@ -149,57 +196,53 @@ export default function Navbar() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }
           }}
-          className="rounded-xl py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5252]"
+          className="m-0 flex items-center rounded-xl py-0 leading-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5252]"
           aria-label="OrgaHome Home"
         >
           <BrandMark size="header" />
         </Link>
 
-        {/* Desktop Links Centered Edge-to-Edge With Spring Highlighter + Magnetic Hover Follower */}
-        <LayoutGroup id="navbar-links">
-          <nav
-            className="relative isolate hidden items-center gap-1 lg:absolute lg:left-1/2 lg:flex lg:-translate-x-1/2"
-            aria-label="Primary Navigation"
-            onMouseLeave={() => setHoveredNav(null)}
-          >
-            {NAV_LINKS.map((item) => {
-              const isActive = activeNav === item.id;
-              const isHovered = hoveredNav === item.id && !isActive;
+        {/* Desktop Links Centered Edge-to-Edge With Container-Relative Horizontal Pill */}
+        <nav
+          className="relative hidden items-center gap-1 lg:absolute lg:left-1/2 lg:flex lg:-translate-x-1/2"
+          aria-label="Primary Navigation"
+        >
+          {/* Single Persistent Horizontal Highlighter (Zero layoutId / Document FLIP Projection) */}
+          <motion.span
+            aria-hidden="true"
+            initial={false}
+            animate={{
+              x: pillStyle.left,
+              width: pillStyle.width,
+            }}
+            transition={PILL_SPRING}
+            className={`pointer-events-none absolute top-0 bottom-0 left-0 z-0 rounded-full border border-[#FF5252]/20 bg-[#FFF1F2] shadow-[0_2px_10px_rgba(255,82,82,0.10)] transition-opacity duration-200 ${
+              pillStyle.visible ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
 
-              return (
-                <Link
-                  key={item.id}
-                  to={item.to}
-                  onClick={(e) => handleNavClick(e, item)}
-                  onMouseEnter={() => setHoveredNav(item.id)}
-                  className={`relative rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
-                    isActive
-                      ? 'font-semibold text-[#FF5252]'
-                      : 'font-medium text-[#374151] hover:text-[#14171A]'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="activeNavHighlighter"
-                      transition={ACTIVE_SPRING}
-                      className="pointer-events-none absolute inset-0 -z-10 rounded-full border border-[#FF5252]/20 bg-[#FFF1F2] shadow-[0_2px_10px_rgba(255,82,82,0.10)]"
-                    />
-                  )}
+          {NAV_LINKS.map((item) => {
+            const isActive = activeNav === item.id;
 
-                  {isHovered && (
-                    <motion.span
-                      layoutId="hoverNavHighlighter"
-                      transition={HOVER_SPRING}
-                      className="pointer-events-none absolute inset-0 -z-20 rounded-full bg-black/[0.045]"
-                    />
-                  )}
-
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </LayoutGroup>
+            return (
+              <Link
+                key={item.id}
+                ref={(el) => {
+                  linkRefs.current[item.id] = el;
+                }}
+                to={item.to}
+                onClick={(e) => handleNavClick(e, item)}
+                className={`relative z-10 rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
+                  isActive
+                    ? 'font-semibold text-[#FF5252]'
+                    : 'font-medium text-[#374151] hover:bg-black/[0.045] hover:text-[#14171A]'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
 
         {/* Desktop Right CTA (Text-Only Pill) */}
         <div className="hidden items-center lg:flex">
@@ -231,7 +274,7 @@ export default function Navbar() {
             animate={{ height: 'auto' }}
             exit={{ height: 0 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-t border-[#E5E7EB] bg-white/95 backdrop-blur-xl lg:hidden"
+            className="overflow-hidden border-t border-black/[0.06] bg-white/92 backdrop-blur-2xl lg:hidden"
           >
             <div className="w-full space-y-1.5 px-5 py-4 sm:px-8">
               {NAV_LINKS.map((item) => {

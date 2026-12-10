@@ -12,7 +12,7 @@ export default function Layout({ children }: LayoutProps) {
     <div className="flex min-h-screen flex-col bg-white text-[#14171A]">
       <ScrollProgressBar />
       <Navbar />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 pt-[72px]">{children}</main>
       <Footer />
     </div>
   );
