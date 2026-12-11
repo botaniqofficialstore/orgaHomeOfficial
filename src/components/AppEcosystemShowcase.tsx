@@ -2,6 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { IMAGE_PATHS } from '../data/brand';
+import {
+  LateScrollStagger,
+  LateScrollStaggerItem,
+  LateScrollWidget,
+  SpringParallaxFloat,
+} from './LateScrollMotion';
 
 const CUSTOMER_FEATURES = [
   {
@@ -127,7 +133,8 @@ export default function AppEcosystemShowcase() {
         </div>
 
         {/* Consistent-Height Showcase Stage Card (Zero Clipping) */}
-        <div className="relative mt-9 flex min-h-[540px] items-center rounded-3xl border border-white/80 bg-white/85 px-6 py-8 shadow-xl backdrop-blur-xl md:px-10 md:py-10 lg:min-h-[560px]">
+        <LateScrollWidget>
+          <div className="relative mt-9 flex min-h-[540px] items-center rounded-3xl border border-white/80 bg-white/85 px-6 py-8 shadow-xl backdrop-blur-xl md:px-10 md:py-10 lg:min-h-[560px]">
           {/* Morphing Ambient Background Glow Orbs */}
           <div
             aria-hidden="true"
@@ -215,28 +222,24 @@ export default function AppEcosystemShowcase() {
                   </div>
 
                   {/* Symmetrical 2x2 Feature Grid on Both Tabs */}
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    {features.map((feat, index) => (
-                      <motion.div
-                        key={`${activeAppTab}-${feat.title}`}
-                        initial={{ y: 14, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        transition={{
-                          delay: 0.05 * index,
-                          duration: 0.36,
-                          ease: EASE_SMOOTH,
-                        }}
-                        className="rounded-2xl border border-[#E5E7EB] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-black/15 hover:shadow-md"
-                      >
-                        <p className="font-heading text-[14px] font-semibold leading-snug text-[#14171A]">
-                          {feat.title}
-                        </p>
-                        <p className="mt-1 text-[12.5px] leading-relaxed text-[#6B7280]">
-                          {feat.desc}
-                        </p>
-                      </motion.div>
+                  <LateScrollStagger
+                    key={`features-${activeAppTab}`}
+                    staggerDelay={0.07}
+                    className="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
+                  >
+                    {features.map((feat) => (
+                      <LateScrollStaggerItem key={`${activeAppTab}-${feat.title}`} className="flex">
+                        <div className="w-full rounded-2xl border border-[#E5E7EB] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-black/15 hover:shadow-md">
+                          <p className="font-heading text-[14px] font-semibold leading-snug text-[#14171A]">
+                            {feat.title}
+                          </p>
+                          <p className="mt-1 text-[12.5px] leading-relaxed text-[#6B7280]">
+                            {feat.desc}
+                          </p>
+                        </div>
+                      </LateScrollStaggerItem>
                     ))}
-                  </div>
+                  </LateScrollStagger>
 
                   <div className="pt-1">
                     {isCustomer ? (
@@ -260,95 +263,34 @@ export default function AppEcosystemShowcase() {
             </div>
 
             {/* Choreographed 3D Right-Side Phone Stage */}
-            <div
-              className="flex min-h-[470px] items-center justify-center py-6 lg:col-span-6"
-              style={{ perspective: 1200 }}
-            >
-              <AnimatePresence mode="wait" initial={false} custom={direction}>
-                {isCustomer ? (
-                  <motion.div
-                    key="phone-stage-customer"
-                    custom={direction}
-                    variants={phoneStageVariants}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="relative flex items-center justify-center"
-                  >
-                    {/* Centered Slim Hero Phone */}
+            <SpringParallaxFloat offset={18} className="lg:col-span-6">
+              <div
+                className="flex min-h-[470px] items-center justify-center py-6"
+                style={{ perspective: 1200 }}
+              >
+                <AnimatePresence mode="wait" initial={false} custom={direction}>
+                  {isCustomer ? (
                     <motion.div
-                      animate={{ y: [0, -7, 0] }}
-                      transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-                      whileHover={{ scale: 1.03, y: -10 }}
-                      className="w-[225px] cursor-pointer sm:w-[240px]"
+                      key="phone-stage-customer"
+                      custom={direction}
+                      variants={phoneStageVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      className="relative flex items-center justify-center"
                     >
-                      <div className="rounded-[28px] bg-[#16181D] p-[4px] ring-1 ring-black/15 shadow-[0_28px_60px_-18px_rgba(15,17,20,0.28)]">
-                        <div className="overflow-hidden rounded-[24px] bg-white">
-                          <img
-                            src={IMAGE_PATHS.appCustomerHome}
-                            alt="OrgaHome Customer App home discovery screen"
-                            loading="lazy"
-                            decoding="async"
-                            className="aspect-[9/19.5] w-full object-cover object-top"
-                          />
-                        </div>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="phone-stage-seller"
-                    custom={direction}
-                    variants={phoneStageVariants}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="relative flex items-center justify-center"
-                  >
-                    {/* Left Phone: Seller Login (angled, offset, smooth loop) */}
-                    <motion.div
-                      animate={{ y: [0, -6, 0] }}
-                      transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
-                      whileHover={{ rotate: 0, scale: 1.04, y: -8, zIndex: 30 }}
-                      className="relative z-10 mt-3 w-[195px] -rotate-3 cursor-pointer sm:w-[210px]"
-                    >
-                      <div className="rounded-[28px] bg-[#16181D] p-[4px] ring-1 ring-black/15 shadow-[0_28px_60px_-18px_rgba(15,17,20,0.28)]">
-                        <div className="overflow-hidden rounded-[24px] bg-white">
-                          <img
-                            src={IMAGE_PATHS.appSellerLogin}
-                            alt="OrgaHome Seller App mobile OTP login screen"
-                            loading="lazy"
-                            decoding="async"
-                            className="aspect-[9/19.5] w-full object-cover object-top"
-                          />
-                        </div>
-                      </div>
-                    </motion.div>
-
-                    {/* Right Phone: Seller Dashboard (foreground hero, 0.09s staggered entrance, opposite float) */}
-                    <motion.div
-                      initial={{ opacity: 0, y: 18 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        delay: 0.09,
-                        type: 'spring',
-                        stiffness: 210,
-                        damping: 24,
-                        mass: 0.9,
-                      }}
-                      className="relative z-20 -ml-4 sm:-ml-2"
-                    >
+                      {/* Centered Slim Hero Phone */}
                       <motion.div
-                        animate={{ y: [0, 6, 0] }}
-                        transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
-                        whileHover={{ rotate: 0, scale: 1.04, y: -8, zIndex: 30 }}
-                        className="w-[195px] rotate-2 cursor-pointer sm:w-[210px]"
+                        animate={{ y: [0, -7, 0] }}
+                        transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+                        whileHover={{ scale: 1.03, y: -10 }}
+                        className="w-[225px] cursor-pointer sm:w-[240px]"
                       >
                         <div className="rounded-[28px] bg-[#16181D] p-[4px] ring-1 ring-black/15 shadow-[0_28px_60px_-18px_rgba(15,17,20,0.28)]">
                           <div className="overflow-hidden rounded-[24px] bg-white">
                             <img
-                              src={IMAGE_PATHS.appSellerDashboard}
-                              alt="OrgaHome Seller App orders pipeline and weekly revenue dashboard"
+                              src={IMAGE_PATHS.appCustomerHome}
+                              alt="OrgaHome Customer App home discovery screen"
                               loading="lazy"
                               decoding="async"
                               className="aspect-[9/19.5] w-full object-cover object-top"
@@ -357,12 +299,76 @@ export default function AppEcosystemShowcase() {
                         </div>
                       </motion.div>
                     </motion.div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                  ) : (
+                    <motion.div
+                      key="phone-stage-seller"
+                      custom={direction}
+                      variants={phoneStageVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      className="relative flex items-center justify-center"
+                    >
+                      {/* Left Phone: Seller Login (angled, offset, smooth loop) */}
+                      <motion.div
+                        animate={{ y: [0, -6, 0] }}
+                        transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
+                        whileHover={{ rotate: 0, scale: 1.04, y: -8, zIndex: 30 }}
+                        className="relative z-10 mt-3 w-[195px] -rotate-3 cursor-pointer sm:w-[210px]"
+                      >
+                        <div className="rounded-[28px] bg-[#16181D] p-[4px] ring-1 ring-black/15 shadow-[0_28px_60px_-18px_rgba(15,17,20,0.28)]">
+                          <div className="overflow-hidden rounded-[24px] bg-white">
+                            <img
+                              src={IMAGE_PATHS.appSellerLogin}
+                              alt="OrgaHome Seller App mobile OTP login screen"
+                              loading="lazy"
+                              decoding="async"
+                              className="aspect-[9/19.5] w-full object-cover object-top"
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
+
+                      {/* Right Phone: Seller Dashboard (foreground hero, 0.09s staggered entrance, opposite float) */}
+                      <motion.div
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          delay: 0.09,
+                          type: 'spring',
+                          stiffness: 210,
+                          damping: 24,
+                          mass: 0.9,
+                        }}
+                        className="relative z-20 -ml-4 sm:-ml-2"
+                      >
+                        <motion.div
+                          animate={{ y: [0, 6, 0] }}
+                          transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
+                          whileHover={{ rotate: 0, scale: 1.04, y: -8, zIndex: 30 }}
+                          className="w-[195px] rotate-2 cursor-pointer sm:w-[210px]"
+                        >
+                          <div className="rounded-[28px] bg-[#16181D] p-[4px] ring-1 ring-black/15 shadow-[0_28px_60px_-18px_rgba(15,17,20,0.28)]">
+                            <div className="overflow-hidden rounded-[24px] bg-white">
+                              <img
+                                src={IMAGE_PATHS.appSellerDashboard}
+                                alt="OrgaHome Seller App orders pipeline and weekly revenue dashboard"
+                                loading="lazy"
+                                decoding="async"
+                                className="aspect-[9/19.5] w-full object-cover object-top"
+                              />
+                            </div>
+                          </div>
+                        </motion.div>
+                      </motion.div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </SpringParallaxFloat>
           </div>
-        </div>
+          </div>
+        </LateScrollWidget>
       </div>
     </section>
   );

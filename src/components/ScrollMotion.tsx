@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 
 export const SCROLL_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -10,17 +10,24 @@ interface ScrollRevealProps {
 }
 
 /**
- * Safe non-hiding scroll glide: starts at opacity 0.92 (never 0) so below-the-fold
- * sections are always visible even before entering the viewport.
+ * Safe non-hiding late scroll-in glide: starts at opacity 0.92 (never 0) so
+ * below-the-fold sections remain visible, and triggers after entering ~72px
+ * into the viewport using GPU-composited transform + opacity only.
  */
 export function ScrollReveal({ children, delay = 0, className = '' }: ScrollRevealProps) {
+  const prefersReducedMotion = useReducedMotion();
+
+  if (prefersReducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+
   return (
     <motion.div
-      initial={{ y: 26, scale: 0.985, opacity: 0.92 }}
+      initial={{ y: 52, scale: 0.955, opacity: 0.85 }}
       whileInView={{ y: 0, scale: 1, opacity: 1 }}
-      viewport={{ once: true, amount: 0.05 }}
-      transition={{ duration: 0.55, delay, ease: SCROLL_EASE }}
-      className={className}
+      viewport={{ once: true, amount: 0.16, margin: '0px 0px -80px 0px' }}
+      transition={{ type: 'spring', stiffness: 170, damping: 22, mass: 0.85, delay }}
+      className={`transform-gpu ${className}`}
     >
       {children}
     </motion.div>

@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import CustomSelect from '../components/CustomSelect';
 import ParallaxBanner from '../components/ParallaxBanner';
-import { SCROLL_EASE, ScrollReveal } from '../components/ScrollMotion';
+import { SCROLL_EASE } from '../components/ScrollMotion';
+import { LateScrollWidget } from '../components/LateScrollMotion';
 import SubmissionSuccessModal, {
   type SubmissionSuccessData,
 } from '../components/SubmissionSuccessModal';
@@ -307,7 +308,7 @@ export default function ContactPage() {
       <section className="bg-[#FBF5EC] py-14 md:py-20">
         <div className="mx-auto max-w-7xl space-y-8 px-6 lg:px-10">
           {/* A. Unified 3-Column Business Identity Bar */}
-          <ScrollReveal>
+          <LateScrollWidget>
             <div className="grid grid-cols-1 divide-y divide-black/[0.07] overflow-hidden rounded-3xl border border-black/[0.07] bg-white shadow-[0_6px_28px_rgba(0,0,0,0.035)] md:grid-cols-3 md:divide-x md:divide-y-0">
               <div className="p-6 sm:p-7">
                 <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FF5252]">
@@ -354,10 +355,10 @@ export default function ContactPage() {
                 <p className="mt-1.5 text-[12.5px] text-[#6B7280]">{BRAND_INFO.supportHours}</p>
               </div>
             </div>
-          </ScrollReveal>
+          </LateScrollWidget>
 
           {/* B. Symmetrical 12-Column Split Card (Executive Grievance Dossier + Support Form) */}
-          <ScrollReveal delay={0.05}>
+          <LateScrollWidget delay={0.08}>
             <div
               id="contact-form"
               className="grid scroll-mt-24 grid-cols-1 overflow-hidden rounded-3xl border border-black/[0.08] bg-white shadow-[0_20px_50px_rgba(0,0,0,0.06)] lg:grid-cols-12"
@@ -663,7 +664,7 @@ export default function ContactPage() {
                 </div>
               </div>
             </div>
-          </ScrollReveal>
+          </LateScrollWidget>
         </div>
       </section>
 

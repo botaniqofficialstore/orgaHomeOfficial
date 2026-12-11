@@ -2,7 +2,12 @@ import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import ParallaxBanner from '../components/ParallaxBanner';
-import { SCROLL_EASE, ScrollReveal } from '../components/ScrollMotion';
+import { SCROLL_EASE } from '../components/ScrollMotion';
+import {
+  LateScrollStagger,
+  LateScrollStaggerItem,
+  LateScrollWidget,
+} from '../components/LateScrollMotion';
 import { BRAND_INFO, IMAGE_PATHS } from '../data/brand';
 
 const HERO_HIGHLIGHTS = [
@@ -156,7 +161,7 @@ export default function AboutPage() {
       {/* 2. STORY & FOUR PILLARS — WARM SANDSTONE CREAM (#FBF5EC) */}
       <section className="bg-[#FBF5EC] py-16 md:py-20">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <ScrollReveal className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
+          <LateScrollWidget className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5">
               <h2 className="font-heading text-2xl font-bold leading-tight tracking-[-0.025em] text-[#14171A] sm:text-[30px]">
                 Every Region Holds Craftsmanship Worth Sharing
@@ -177,11 +182,14 @@ export default function AboutPage() {
                 7-day escrow protection that enable small makers to compete safely online.
               </p>
             </div>
-          </ScrollReveal>
+          </LateScrollWidget>
 
-          <div className="mt-12 grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {CORE_VALUES.map((val, index) => (
-              <ScrollReveal key={val.title} delay={0.05 * index} className="flex">
+          <LateScrollStagger
+            staggerDelay={0.08}
+            className="mt-12 grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {CORE_VALUES.map((val) => (
+              <LateScrollStaggerItem key={val.title} className="flex">
                 <div className="group relative flex w-full flex-col justify-between rounded-2xl border border-black/[0.07] bg-white p-6 shadow-[0_6px_24px_rgba(0,0,0,0.03)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#14171A] hover:bg-[#14171A] hover:shadow-[0_20px_44px_rgba(15,17,20,0.16)]">
                   <div>
                     <div
@@ -202,16 +210,16 @@ export default function AboutPage() {
                     {val.footerText}
                   </p>
                 </div>
-              </ScrollReveal>
+              </LateScrollStaggerItem>
             ))}
-          </div>
+          </LateScrollStagger>
         </div>
       </section>
 
       {/* 3. LEGAL ENTITY & MARKETPLACE DISCLOSURE — MODERN SPLIT CARD */}
       <section className="bg-[#F6F7F8] py-16 md:py-20">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <ScrollReveal>
+          <LateScrollWidget>
             <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-black/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.08)] lg:grid-cols-12">
               {/* Left Column (#0F1114) */}
               <div className="bg-[#0F1114] p-8 text-white sm:p-10 lg:col-span-8">
@@ -284,7 +292,7 @@ export default function AboutPage() {
                 </div>
               </div>
             </div>
-          </ScrollReveal>
+          </LateScrollWidget>
         </div>
       </section>
     </div>

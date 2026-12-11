@@ -3,7 +3,13 @@ import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import CustomSelect from '../components/CustomSelect';
 import ParallaxBanner from '../components/ParallaxBanner';
-import { SCROLL_EASE, ScrollReveal } from '../components/ScrollMotion';
+import { SCROLL_EASE } from '../components/ScrollMotion';
+import {
+  LateScrollStagger,
+  LateScrollStaggerItem,
+  LateScrollWidget,
+  SpringParallaxFloat,
+} from '../components/LateScrollMotion';
 import SubmissionSuccessModal, {
   type SubmissionSuccessData,
 } from '../components/SubmissionSuccessModal';
@@ -395,7 +401,7 @@ export default function SellPage() {
       {/* 2. "WITH GST OR WITHOUT GST" — MODERN 2026 COMPARISON CARDS */}
       <section className="bg-[#FBF5EC] py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <ScrollReveal className="max-w-2xl">
+          <LateScrollWidget className="max-w-2xl">
             <h2 className="font-heading text-2xl font-bold leading-tight tracking-[-0.025em] text-[#14171A] sm:text-[28px] lg:text-[32px]">
               With GST or Without GST
             </h2>
@@ -403,11 +409,14 @@ export default function SellPage() {
               Compliant Indian e-commerce onboarding for GST-registered businesses and unregistered
               home makers alike.
             </p>
-          </ScrollReveal>
+          </LateScrollWidget>
 
-          <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+          <LateScrollStagger
+            staggerDelay={0.1}
+            className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2"
+          >
             {/* Left Card: With GSTIN — Crisp Architectural White */}
-            <ScrollReveal className="flex">
+            <LateScrollStaggerItem className="flex">
               <div className="flex w-full flex-col justify-between rounded-3xl border border-black/[0.08] bg-white p-7 shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-8">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -443,10 +452,10 @@ export default function SellPage() {
                   </p>
                 </div>
               </div>
-            </ScrollReveal>
+            </LateScrollStaggerItem>
 
             {/* Right Card: Without GST / Enrolment ID — Signature Highlighted Card */}
-            <ScrollReveal delay={0.05} className="flex">
+            <LateScrollStaggerItem className="flex">
               <div className="flex w-full flex-col justify-between rounded-3xl border border-[#FF5252]/25 bg-gradient-to-br from-[#FFF5F4] via-white to-[#FFF0EE] p-7 shadow-[0_12px_36px_rgba(255,82,82,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-8">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -490,8 +499,8 @@ export default function SellPage() {
                   </a>
                 </div>
               </div>
-            </ScrollReveal>
-          </div>
+            </LateScrollStaggerItem>
+          </LateScrollStagger>
         </div>
       </section>
 
@@ -508,18 +517,20 @@ export default function SellPage() {
 
         <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-10">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-            <div className="group relative h-[320px] min-h-[320px] overflow-hidden rounded-3xl border border-white/10 bg-[#16191E] shadow-2xl sm:h-[400px] lg:col-span-5 lg:h-[430px]">
-              <img
-                src={IMAGE_PATHS.sellerPacking}
-                alt="Seller packing handmade products with barcode label and doorstep courier pickup"
-                loading="lazy"
-                decoding="async"
-                className="h-full min-h-[320px] w-full object-cover object-[30%_15%] opacity-100 transition-transform duration-700 group-hover:scale-105"
-              />
-            </div>
+            <SpringParallaxFloat offset={16} className="lg:col-span-5">
+              <div className="group relative h-[320px] min-h-[320px] overflow-hidden rounded-3xl border border-white/10 bg-[#16191E] shadow-2xl sm:h-[400px] lg:h-[430px]">
+                <img
+                  src={IMAGE_PATHS.sellerPacking}
+                  alt="Seller packing handmade products with barcode label and doorstep courier pickup"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full min-h-[320px] w-full object-cover object-[30%_15%] opacity-100 transition-transform duration-700 group-hover:scale-105"
+                />
+              </div>
+            </SpringParallaxFloat>
 
             <div className="lg:col-span-7">
-              <ScrollReveal>
+              <LateScrollWidget>
                 <h2 className="font-heading text-2xl font-bold leading-tight tracking-[-0.025em] text-white sm:text-[28px] lg:text-[32px]">
                   How OrgaHome Works for Sellers
                 </h2>
@@ -527,11 +538,14 @@ export default function SellPage() {
                   Automated KYC, 48-hour dispatch standards, doorstep courier pickup, and direct
                   bank settlements.
                 </p>
-              </ScrollReveal>
+              </LateScrollWidget>
 
-              <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {OPERATIONS_CARDS.map((card, idx) => (
-                  <ScrollReveal key={card.title} delay={idx * 0.05} className="flex">
+              <LateScrollStagger
+                staggerDelay={0.08}
+                className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2"
+              >
+                {OPERATIONS_CARDS.map((card) => (
+                  <LateScrollStaggerItem key={card.title} className="flex">
                     <div className="group w-full rounded-2xl border border-white/10 bg-[#16191E] p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-white/25">
                       <div
                         className="mb-4 h-1 w-8 rounded-full bg-[#FF5252] transition-all duration-300 group-hover:w-14"
@@ -544,9 +558,9 @@ export default function SellPage() {
                         {card.desc}
                       </p>
                     </div>
-                  </ScrollReveal>
+                  </LateScrollStaggerItem>
                 ))}
-              </div>
+              </LateScrollStagger>
 
               <p className="mt-6 border-t border-white/10 pt-4 text-xs leading-relaxed text-gray-400">
                 Statutory Compliance: 0.5% Sec 52 GST TCS (0% on Enrolment ID) &amp; Income Tax TDS
@@ -561,7 +575,7 @@ export default function SellPage() {
       {/* 4. SELLER INTEREST SPLIT CARD — SOFT PEACH BLUSH (#FFF4F0) */}
       <section id="seller-interest-form" className="scroll-mt-24 bg-[#FFF4F0] py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <ScrollReveal>
+          <LateScrollWidget>
             <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-black/[0.08] bg-white shadow-[0_20px_50px_rgba(0,0,0,0.06)] lg:grid-cols-12">
               {/* Left Info Column */}
               <div className="flex flex-col justify-between bg-[#0F1114] p-8 text-white sm:p-10 lg:col-span-5">
@@ -803,7 +817,7 @@ export default function SellPage() {
                 </form>
               </div>
             </div>
-          </ScrollReveal>
+          </LateScrollWidget>
         </div>
       </section>
 
