@@ -274,7 +274,7 @@ export default function Navbar() {
             animate={{ height: 'auto' }}
             exit={{ height: 0 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-t border-black/[0.06] bg-white/92 backdrop-blur-2xl lg:hidden"
+            className="overflow-hidden border-t border-black/[0.06] bg-white/98 backdrop-blur-2xl lg:hidden"
           >
             <div className="w-full space-y-1.5 px-5 py-4 sm:px-8">
               {NAV_LINKS.map((item) => {
